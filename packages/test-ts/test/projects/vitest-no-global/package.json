@@ -1,0 +1,5 @@
+{
+  "name": "fixture-vitest-no-global",
+  "private": true,
+  "type": "module"
+}

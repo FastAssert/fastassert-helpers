@@ -1,0 +1,4 @@
+dist
+package-lock.json
+# Byte-exact copies of the Go golden files; never reformat.
+test/golden

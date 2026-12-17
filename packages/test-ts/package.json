@@ -1,0 +1,91 @@
+{
+  "name": "@fastassert/mcp-test",
+  "version": "0.0.0",
+  "description": "Write your MCP server's tool surface to the FastAssert lockfile from your vitest or jest suite.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FastAssert/fastassert-helpers.git",
+    "directory": "packages/test-ts"
+  },
+  "type": "module",
+  "main": "./dist/cjs/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./vitest": {
+      "types": "./dist/vitest.d.ts",
+      "default": "./dist/vitest.js"
+    },
+    "./vitest/global": {
+      "types": "./dist/vitest-global.d.ts",
+      "default": "./dist/vitest-global.js"
+    },
+    "./jest/jest-preset": "./jest/jest-preset.cjs",
+    "./jest/global": {
+      "types": "./dist/cjs/jest-global.d.ts",
+      "default": "./dist/cjs/jest-global.js"
+    },
+    "./jest/types": {
+      "types": "./jest/types.d.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "jest"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": [
+    "./dist/vitest.js",
+    "./dist/cjs/jest-setup.js"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "build:cjs": "tsc -p tsconfig.cjs.json && node -e \"require('node:fs').writeFileSync('dist/cjs/package.json', JSON.stringify({type:'commonjs'})+'\\n')\"",
+    "typecheck": "tsc --noEmit -p .",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run build:cjs && npm test"
+  },
+  "peerDependencies": {
+    "jest": ">=30",
+    "vitest": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "jest": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@types/node": "^22.20.7",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "jest": "30.5.2",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

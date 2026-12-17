@@ -1,0 +1,138 @@
+# npm publish for @fastassert/mcp-test (cli#98). Runs when a human publishes a release tagged
+# mcp-test-v<semver> or mcp-test-v<semver>-rc.<n> whose commit is on main. The build job (no
+# OIDC token) installs, checks and packs the package at the tag with the tag's version; the
+# publish job (environment npm, the only holder of id-token) runs no repository code: it checks
+# the tarball against the digest the build job reported and publishes it with provenance and
+# scripts off. package.json and src/surface.ts keep version 0.0.0; the build job sets both from
+# the tag before the check runs, so the tag is the one source of the version.
+#
+# Publishing is off until the repo variable NPM_PUBLISH is 'true' (set only after npm trusted
+# publishing names this workflow and environment npm); until then the tarball is kept as the
+# npm-tarball artifact. npm >= 11.5.1 exchanges the job's OIDC token itself, so no registry
+# token exists. A release candidate publishes with --tag next; a re-run skips a version
+# already on npm. Invariants: scripts/workflow_test.sh.
+name: npm-publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event.repository.visibility == 'public' && github.repository == 'FastAssert/fastassert-helpers' && startsWith(github.event.release.tag_name, 'mcp-test-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+      file: ${{ steps.pack.outputs.file }}
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # a release event checks out refs/tags/<tag>; never set an unqualified ref
+      - name: the tag is mcp-test-v<semver>[-rc.N] and its commit is on main
+        id: tag
+        run: |
+          [[ "$TAG" =~ ^mcp-test-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.(0|[1-9][0-9]*))?$ ]] \
+            || { echo "::error::tag is not mcp-test-v<semver>[-rc.N]"; exit 1; }
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          [ "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")" ] || { echo "::error::HEAD is not the commit of tag $TAG"; exit 1; }
+          git merge-base --is-ancestor "refs/tags/$TAG^{commit}" refs/remotes/origin/main
+          v="${TAG#mcp-test-v}"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          case "$v" in *-rc.*) echo prerelease=true ;; *) echo prerelease=false ;; esac >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: set the tag's version (package.json, the lockfile and src/surface.ts VERSION)
+        working-directory: packages/test-ts
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          npm version "$VERSION" --no-git-tag-version
+          line='export const VERSION = "0.0.0";'
+          [ "$(grep -cxF "$line" src/surface.ts)" = 1 ] || { echo "::error::src/surface.ts must hold exactly one line: $line"; exit 1; }
+          sed -i "s/^export const VERSION = \"0\.0\.0\";\$/export const VERSION = \"$VERSION\";/" src/surface.ts
+          [ "$(grep -cxF "export const VERSION = \"$VERSION\";" src/surface.ts)" = 1 ] || { echo "::error::VERSION was not set"; exit 1; }
+      - name: install and run the full check (its test keeps VERSION equal to package.json)
+        working-directory: packages/test-ts
+        run: |
+          npm ci
+          npm run check
+      - name: pack
+        id: pack
+        working-directory: packages/test-ts
+        env:
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          npm pack --pack-destination "$RUNNER_TEMP/out"
+          file="fastassert-mcp-test-$VERSION.tgz"
+          [ "$(ls "$RUNNER_TEMP/out")" = "$file" ] || { echo "::error::expected only $file"; exit 1; }
+          tar -tzf "$RUNNER_TEMP/out/$file" | grep -qx 'package/LICENSE' || { echo "::error::LICENSE is not in the tarball"; exit 1; }
+          [ "$(tar -xzOf "$RUNNER_TEMP/out/$file" package/package.json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).version))')" = "$VERSION" ] \
+            || { echo "::error::packed version is not $VERSION"; exit 1; }
+          for f in package/dist/surface.js package/dist/cjs/surface.js; do
+            tar -xzOf "$RUNNER_TEMP/out/$file" "$f" | grep -qF "VERSION = \"$VERSION\";" || { echo "::error::$f does not carry VERSION $VERSION"; exit 1; }
+          done
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/out/$file" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-tarball
+          path: ${{ runner.temp }}/out/*.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event.repository.visibility == 'public' && github.repository == 'FastAssert/fastassert-helpers' && startsWith(github.event.release.tag_name, 'mcp-test-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      PRERELEASE: ${{ needs.build.outputs.prerelease }}
+      FILE: ${{ needs.build.outputs.file }}
+      DIGEST: ${{ needs.build.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-tarball
+          path: out
+      - name: the tarball is the one the build job packed
+        run: printf '%s  %s\n' "$DIGEST" "out/$FILE" | sha256sum -c -
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: npm supports trusted publishing (>= 11.5.1)
+        run: |
+          v="$(npm --version)"
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$v" \
+            || { echo "::error::npm $v is older than 11.5.1"; exit 1; }
+      - name: publish
+        if: vars.NPM_PUBLISH == 'true'
+        run: |
+          if [ "$(npm view "@fastassert/mcp-test@$VERSION" version 2>/dev/null || true)" = "$VERSION" ]; then
+            echo "@fastassert/mcp-test@$VERSION is already on npm; skipping"
+            exit 0
+          fi
+          set -- --provenance --access public --ignore-scripts
+          [ "$PRERELEASE" = true ] && set -- "$@" --tag next
+          npm publish "out/$FILE" "$@"
+      - name: publishing is off
+        if: vars.NPM_PUBLISH != 'true'
+        run: echo "npm publish skipped (NPM_PUBLISH is not true); the tarball is kept as the npm-tarball artifact"

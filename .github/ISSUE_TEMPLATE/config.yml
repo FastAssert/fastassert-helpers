@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a bug, false positive or idea
+    url: https://github.com/FastAssert/fastassert-cli/issues/new/choose
+    about: Issues for the CLI and these helpers are tracked in FastAssert/fastassert-cli.
+  - name: Report a vulnerability
+    url: https://github.com/FastAssert/fastassert-helpers/security/advisories/new
+    about: Never in a public issue. Reports go privately to the maintainers.
+  - name: Ask a question
+    url: https://github.com/FastAssert/fastassert-cli/discussions
+    about: Questions and ideas go to Discussions in FastAssert/fastassert-cli.

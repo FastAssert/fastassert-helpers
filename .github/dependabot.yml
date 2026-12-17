@@ -1,0 +1,35 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /packages/test-ts
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # typescript-eslint 8 peers typescript <6.1.0. Widen this when its peer range does.
+      - dependency-name: typescript
+        versions: [">=6.1.0"]
+      # Types must match the oldest supported Node (engines >=22; CI runs 22 and 24).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # One PR for the lint toolchain; separate PRs conflict on package-lock.json.
+      lint:
+        patterns:
+          - "eslint"
+          - "@eslint/*"
+          - "typescript-eslint"
+          - "globals"
+  - package-ecosystem: uv
+    directory: /packages/test-py
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
