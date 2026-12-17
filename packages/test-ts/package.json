@@ -78,7 +78,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "@types/node": "^22.20.7",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
