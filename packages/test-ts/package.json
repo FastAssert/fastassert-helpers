@@ -3,6 +3,18 @@
   "version": "0.0.0",
   "description": "Write your MCP server's tool surface to the FastAssert lockfile from your vitest or jest suite.",
   "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "fastassert",
+    "lockfile",
+    "vitest",
+    "jest"
+  ],
+  "homepage": "https://mcp.fastassert.ai",
+  "bugs": {
+    "url": "https://github.com/FastAssert/fastassert-helpers/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/FastAssert/fastassert-helpers.git",
