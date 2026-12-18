@@ -32,7 +32,7 @@ function fileIsExecutable(p: string): boolean {
  * Which `fastassert` binary the helper runs (spec, "Test helpers" — Which binary, R9):
  * `$FASTASSERT_BIN` when it is set and not blank (ASCII whitespace only), then
  * `<root>/node_modules/.bin/fastassert`, then `fastassert` on `PATH`.
- * The Action sets `$FASTASSERT_BIN` to the binary it verified.
+ * The planned GitHub Action (v0.1.x) will set `$FASTASSERT_BIN` to the binary it verified.
  */
 export function resolveBinary(
   env: Env = process.env,
