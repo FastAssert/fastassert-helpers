@@ -51,7 +51,7 @@ module.exports = async (globalConfig, projectConfig) => {
 };
 ```
 
-TypeScript: add `@fastassert/mcp-test/vitest` (vitest) or `@fastassert/mcp-test/jest/types` (Jest) to the `types` list you already have in `tsconfig.json`. Setting `types` turns off automatic `@types/*` inclusion, so keep the entries that are there.
+TypeScript: add `@fastassert/mcp-test/vitest` (vitest) or `@fastassert/mcp-test/jest/types` (Jest) to the `types` list you already have in `tsconfig.json`. Setting `types` turns off automatic `@types/*` inclusion, so keep the entries that are there. With Jest, the matcher's type is added to the global `expect` of `@types/jest` (`"types": ["jest", "@fastassert/mcp-test/jest/types"]`); an `expect` imported from `@jest/globals` does not have it yet.
 
 ## Write the test
 
