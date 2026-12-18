@@ -10,7 +10,9 @@ Write your MCP server's tool surface to the FastAssert lockfile from your vitest
 npm i -D fastassert @fastassert/mcp-test
 ```
 
-Node 22 or later. Windows is not supported in v0.1.
+Node 22 or later, with `vitest` 5 or later or `jest` 30 or later (optional peer dependencies: install the runner you use). Windows is not supported in v0.1.
+
+The full guide, with the CI setup (https://mcp.fastassert.ai/docs#ci), accepting and tuning findings, and troubleshooting, is at https://mcp.fastassert.ai/docs.
 
 ## Set up the runner
 
@@ -106,7 +108,7 @@ The helper also fails, and never passes, when the binary is missing or is a diff
 
 ## Which binary runs
 
-1. `$FASTASSERT_BIN`, if set and not blank. In CI, the FastAssert Action sets it to the binary it verified.
+1. `$FASTASSERT_BIN`, if set and not blank. The FastAssert GitHub Action will set it to the binary it verified (planned, v0.1.x).
 2. `node_modules/.bin/fastassert` in the project root.
 3. `fastassert` on `PATH`.
 
@@ -115,3 +117,18 @@ The helper checks that the binary is `fastassert-mcp` (`fastassert version --jso
 ## Parallel test files
 
 Each assertion holds `.fastassert/helper.lock` while it writes its role, so test files can run in parallel. A test that dies holding the lock frees it at the next assertion. A slow binary can outlast the runner's own per-test timeout (5 s by default); raise it for these tests if needed.
+
+## API
+
+From `@fastassert/mcp-test`:
+
+- `surface`: `surface(factory, options?)` lists the server the factory builds for one role, in memory, and resolves to a `CapturedSurface` for `toMatchLockfile()`. It never runs the binary itself. `options.role` defaults to `"default"` and is 1 to 64 characters of `A-Z a-z 0-9 _ -`; `options.authInfo` is passed to the server with every request.
+- `Factory` is `(role, view) => ServerLike | Promise<ServerLike>`. `view` is always `"default"` in v0.1.
+- `SurfaceOptions` is `{ role?: string; authInfo?: object }`.
+- `CapturedSurface` is what `surface()` resolves to: the role, the view, the listed `Pages` and, when the server reports a name and a version, its `ServerInfo` (name, version, protocol version).
+- `Pages` holds the raw list results, one entry per page, for `tools`, `prompts`, `resources` and `resourceTemplates`.
+- `ServerLike` is any server with `connect(transport)` and `close()`, such as an SDK v1 `McpServer` or `Server`, or an SDK v2 server.
+- `HelperError` is what `surface()` rejects with for a bad role, or for a factory that throws or returns no server. A server that cannot be listed rejects with a plain `Error`. Inside `expect(...).toMatchLockfile()` nothing is thrown as a `HelperError`: these, a missing or wrong binary and a missing runner setup all fail the assertion with a message.
+- `resolveBinary`: `resolveBinary(env?, root?)` returns what the helper would run, in the order under "Which binary runs": `$FASTASSERT_BIN` as given, the path of `node_modules/.bin/fastassert` under `root`, or the bare name `fastassert` for a `PATH` lookup. `env` defaults to `process.env` and `root` to the current directory; pass the project root if it differs. It does not run the binary.
+
+`toMatchLockfile()` comes from the runner setup above, not from an import.
