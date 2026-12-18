@@ -7,6 +7,8 @@ const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const readme = read("../README.md");
 const index = read("./index.ts");
 const pkg = JSON.parse(read("../package.json")) as {
+  homepage?: string;
+  bugs?: unknown;
   engines: Record<string, string>;
   peerDependencies: Record<string, string>;
 };
@@ -63,5 +65,15 @@ describe("README", () => {
       expect(l).toContain("planned");
       expect(l).toContain("v0.1.x");
     }
+  });
+});
+
+describe("package.json", () => {
+  // npm and Socket show these: the site, and where to report a bug (explicit, not left to npm to infer).
+  it("names the site as its homepage and this repo's issues as its bug tracker", () => {
+    expect(pkg.homepage).toBe("https://mcp.fastassert.ai");
+    expect(pkg.bugs).toEqual({
+      url: "https://github.com/FastAssert/fastassert-helpers/issues",
+    });
   });
 });
