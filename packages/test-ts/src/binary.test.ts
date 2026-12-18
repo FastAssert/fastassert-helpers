@@ -84,9 +84,11 @@ describe("findBinary", () => {
     "%s -> install hint with the cause, after running version --json",
     async (_n, extra, cause) => {
       const { dir, log, env } = setup(extra as Record<string, string>);
-      const err = await findBinary(dir, { env, timeoutMs: 300 }).catch(
-        (e: unknown) => e,
-      );
+      // Only the hanging binary gets a limit, long enough for the fake to start and log under load
+      // (it sleeps 60 s); the others answer at once and keep the production limit. A shared 300 ms
+      // limit failed as "timed out" on a loaded machine (2026-12-18).
+      const opts = cause === "timed out" ? { env, timeoutMs: 1500 } : { env };
+      const err = await findBinary(dir, opts).catch((e: unknown) => e);
       expect(err).toBeInstanceOf(HelperError);
       expect((err as Error).message.startsWith(HINT)).toBe(true);
       expect((err as Error).message).toContain(cause);
@@ -171,16 +173,18 @@ describe("runBinary", () => {
       FAKE_IGNORE_TERM: "1",
     });
     const t0 = Date.now();
+    // 1000 ms, not less: the fake must install its SIGTERM handler before the limit fires, or
+    // SIGTERM ends it and the escalation is never exercised (failed 3 in 14 under load at 200 ms).
     const r = await runBinary(bin, ["surface"], {
       cwd: dir,
-      timeoutMs: 200,
+      timeoutMs: 1000,
       env,
     });
     expect(r.timedOut).toBe(true);
     expect(r.signal).toBe("SIGKILL");
-    expect(Date.now() - t0).toBeLessThan(200 + 2500 + 500);
+    expect(Date.now() - t0).toBeLessThan(1000 + 2500 + 500);
     expect(readLog(log).some((c) => c.phase === "start")).toBe(true);
-  });
+  }, 10_000);
 
   it("a binary that exits before reading a 1 MiB stdin -> its exit code, no throw (EPIPE)", async () => {
     const { dir, bin, env } = setup({
