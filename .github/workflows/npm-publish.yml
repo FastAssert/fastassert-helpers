@@ -132,7 +132,7 @@ jobs:
           fi
           set -- --provenance --access public --ignore-scripts
           [ "$PRERELEASE" = true ] && set -- "$@" --tag next
-          npm publish "out/$FILE" "$@"
+          npm publish "./out/$FILE" "$@" # ./ so npm reads a file, not dir/file as a GitHub repo
       - name: publishing is off
         if: vars.NPM_PUBLISH != 'true'
         run: echo "npm publish skipped (NPM_PUBLISH is not true); the tarball is kept as the npm-tarball artifact"

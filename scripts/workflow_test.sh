@@ -95,7 +95,7 @@ test_publish_job_is_allow_listed() {
 }
 # The publish job holds the OIDC token, so its exact text is pinned: any edit, even inside an
 # existing run script, fails here until the job is reviewed and PUBLISH_JOB_SHA256 is updated.
-PUBLISH_JOB_SHA256=1d0d25656f96fbcbbe0c8db8dfc3a1818f2449447115032da1d58e3ba5367cca
+PUBLISH_JOB_SHA256=e10e998e09e21c6652a55b82b22eb353a78c639957319c78a4b0dcc8453209c3
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -c1-64; }
 test_publish_job_text_is_pinned() {
   local got
