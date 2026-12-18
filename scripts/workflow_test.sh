@@ -67,6 +67,21 @@ test_publish_runs_no_repo_code() {
   printf '%s' "$step" | grep -qE -- '--ignore-scripts' || fail "npm publish must pass --ignore-scripts"
   printf '%s' "$step" | grep -qE -- '--provenance' || fail "npm publish must pass --provenance"
 }
+# npm reads a bare `dir/file.tgz` as GitHub shorthand (`user/repo`) and tries to git clone it (it
+# failed the CLI's first real publish, v0.1.0); the tarball path must start with ./ to be a file.
+test_npm_publish_names_a_local_file() {
+  need "$PUB" || return 1
+  local lines bad
+  # Every npm publish command, wherever it sits on a line (after `- run:`, `if !`, `;`, `||`, an env
+  # prefix); comment lines and the echo of the skipped step are not commands.
+  lines="$(grep -nE '(^|[^[:alnum:]_-])npm[[:space:]]+publish([[:space:]]|$)' "$PUB" | grep -vE '^[0-9]+:[[:space:]]*#' | grep -vE 'echo "[^"]*npm publish')"
+  [ -n "$lines" ] || { fail "npm-publish.yml has no npm publish command"; return 1; }
+  # Each occurrence on its own: the word after npm publish must be "./<path>".
+  bad="$(printf '%s\n' "$lines" | while IFS= read -r l; do
+    printf '%s\n' "$l" | grep -oE 'npm[[:space:]]+publish([[:space:]]+[^[:space:]]*)?' | grep -vxE 'npm publish "\./[^"]*"' | sed "s|^|${l%%:*}: |"
+  done)"
+  [ -z "$bad" ] || fail "npm publish must name its tarball as \"./<path>\", or npm takes dir/file for a GitHub repo" "$bad"
+}
 # The publish job is allow-listed, not only deny-listed.
 test_publish_job_is_allow_listed() {
   local bad
@@ -80,7 +95,7 @@ test_publish_job_is_allow_listed() {
 }
 # The publish job holds the OIDC token, so its exact text is pinned: any edit, even inside an
 # existing run script, fails here until the job is reviewed and PUBLISH_JOB_SHA256 is updated.
-PUBLISH_JOB_SHA256=1d0d25656f96fbcbbe0c8db8dfc3a1818f2449447115032da1d58e3ba5367cca
+PUBLISH_JOB_SHA256=e10e998e09e21c6652a55b82b22eb353a78c639957319c78a4b0dcc8453209c3
 sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -c1-64; }
 test_publish_job_text_is_pinned() {
   local got
