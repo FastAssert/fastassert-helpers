@@ -7,9 +7,8 @@ declare module "vitest" {
     T = unknown,
   > {
     /** Writes this role's surface and fails unless `fastassert audit` accepts it. Always `await` it. */
-    toMatchLockfile(): Promise<void>;
-    /** @internal keeps T used; never set. */
-    readonly __fastassertMatchers?: [R, T];
+    // `this:` keeps R and T read for eslint without adding a non-function property to Matchers (#11).
+    toMatchLockfile(this: R | T | unknown): Promise<void>;
   }
   interface ProvidedContext {
     fastassertRunId: string;

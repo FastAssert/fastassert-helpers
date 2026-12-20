@@ -10,7 +10,7 @@ Write your MCP server's tool surface to the FastAssert lockfile from your vitest
 npm i -D fastassert @fastassert/mcp-test
 ```
 
-Node 22 or later, with `vitest` 5 or later or `jest` 30 or later (optional peer dependencies: install the runner you use). Windows is not supported in v0.1.
+Node 22 or later, with `vitest` 3.2 or later or `jest` 29 or later (optional peer dependencies: install the runner you use). Windows is not supported in v0.1.
 
 The full guide, with the CI setup (https://mcp.fastassert.ai/docs#ci), accepting and tuning findings, and troubleshooting, is at https://mcp.fastassert.ai/docs.
 
@@ -51,7 +51,7 @@ module.exports = async (globalConfig, projectConfig) => {
 };
 ```
 
-TypeScript: add `@fastassert/mcp-test/vitest` (vitest) or `@fastassert/mcp-test/jest/types` (Jest) to the `types` list you already have in `tsconfig.json`. Setting `types` turns off automatic `@types/*` inclusion, so keep the entries that are there. With Jest, the matcher's type is added to the global `expect` of `@types/jest` (`"types": ["jest", "@fastassert/mcp-test/jest/types"]`); an `expect` imported from `@jest/globals` does not have it yet.
+TypeScript: add `@fastassert/mcp-test/vitest` (vitest) or `@fastassert/mcp-test/jest/types` (Jest) to the `types` list you already have in `tsconfig.json`. Setting `types` turns off automatic `@types/*` inclusion, so keep the entries that are there. With Jest, the matcher's type is added to the global `expect` of `@types/jest` (`"types": ["jest", "@fastassert/mcp-test/jest/types"]`); an `expect` imported from `@jest/globals` does not have it yet. On `vitest` 3.2 to 4, set `"skipLibCheck": true` in `tsconfig.json` (`tsc --init` and the Vite templates already do). Keep any `Matchers` augmentation of your own in a `.d.ts` file.
 
 ## Write the test
 
