@@ -5,7 +5,7 @@
     "moduleResolution": "Bundler",
     "strict": true,
     "noEmit": true,
-    "skipLibCheck": true,
+    "skipLibCheck": false,
     "types": ["node", "@fastassert/mcp-test/vitest"]
   },
   "include": ["*.ts"]

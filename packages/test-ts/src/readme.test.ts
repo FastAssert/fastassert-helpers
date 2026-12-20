@@ -24,10 +24,10 @@ function exportedNames(src: string): string[] {
     .filter((s) => s !== "");
 }
 
-/** The major version of a ">=N" range. */
+/** The floor version of a ">=N" or ">=N.M" range. */
 function floor(range: string): string {
-  const m = /^>=(\d+)$/.exec(range);
-  expect(m, `range ${range} is not >=N`).not.toBeNull();
+  const m = /^>=(\d+(?:\.\d+)?)$/.exec(range);
+  expect(m, `range ${range} is not >=N or >=N.M`).not.toBeNull();
   return m![1]!;
 }
 
@@ -66,6 +66,13 @@ describe("README", () => {
       expect(l).toContain("v0.1.x");
     }
   });
+
+  it("tells vitest 3.2 to 4 users to set skipLibCheck: true and keep own Matchers in .d.ts (#11)", () => {
+    expect(readme).toContain(
+      'On `vitest` 3.2 to 4, set `"skipLibCheck": true` in `tsconfig.json` (`tsc --init` and the Vite templates already do). Keep any `Matchers` augmentation of your own in a `.d.ts` file.',
+    );
+    expect(readme).not.toMatch(/TypeScript's default/i);
+  });
 });
 
 describe("package.json", () => {
@@ -74,6 +81,13 @@ describe("package.json", () => {
     expect(pkg.homepage).toBe("https://mcp.fastassert.ai");
     expect(pkg.bugs).toEqual({
       url: "https://github.com/FastAssert/fastassert-helpers/issues",
+    });
+  });
+
+  it("accepts vitest 3.2+ and jest 29+ as optional peers (#11)", () => {
+    expect(pkg.peerDependencies).toEqual({
+      jest: ">=29",
+      vitest: ">=3.2",
     });
   });
 });

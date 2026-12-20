@@ -20,6 +20,7 @@ jobs:
       matrix:
         node: [22, 24]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: packages/test-ts
@@ -34,6 +35,9 @@ jobs:
           cache-dependency-path: packages/test-ts/package-lock.json
       - run: npm ci
       - run: npm run check
+      - name: packed tarball works on vitest 3.2, vitest 4 and jest 29 without --legacy-peer-deps
+        if: matrix.node == 24
+        run: bash ../../scripts/compat_test.sh
 
   py:
     strategy:
