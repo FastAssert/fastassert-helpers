@@ -42,3 +42,6 @@ Pinned by version or commit SHA; Dependabot proposes updates after a 7-day coold
 | actions/upload-artifact | v7.0.2 (`cf430e03`) | MIT | `npm-publish.yml`: hands the packed tarball from `build` to `publish` (checked there against build's digest output). | 2026-12-17 |
 | actions/download-artifact | v8.0.2 (`9000827c`) | MIT | `npm-publish.yml`: `publish` receives the tarball. | 2026-12-17 |
 | astral-sh/setup-uv | v10.3.3 (`68559e99`) | MIT, Apache-2.0 | Installs uv (pinned `version: "0.13.1"`) and the matrix Python. | 2026-11-11 |
+| fastassert (`scripts/compat_test.sh`) | 0.1.2 | Apache-2.0 | Packed-tarball compatibility check on Node 22 (`--ignore-scripts --before=2026-12-20` in `$TMPDIR`, never shipped). | 2026-12-20 |
+| vitest (`scripts/compat_test.sh`) | 3.2.4, 4.1.12 | MIT | Older peer-range compatibility matrix (`vitest >=3.2`) in `$TMPDIR` with `--ignore-scripts --before=2026-12-20`. | 2026-12-20 |
+| jest, @types/jest (`scripts/compat_test.sh`) | 29.7.0, 29.5.14 | MIT | Older peer-range compatibility matrix (`jest >=29`) in `$TMPDIR` with `--ignore-scripts --before=2026-12-20`. | 2026-12-20 |
